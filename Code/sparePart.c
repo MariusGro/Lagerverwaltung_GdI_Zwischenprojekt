@@ -95,6 +95,22 @@ void printPart(const SparePart *part)
            part->partNumber, MAX_NAME_LENGTH - 1, part->name, part->stock);
 }
 
+/* Gibt alle Teile aus. Keine Sortierung noetig, weil addPart das Lager sortiert haelt. */
+void printWarehouse(const Warehouse *warehouse)
+{
+    if (warehouse->count == 0)
+    {
+        printf("Das Lager ist leer.\n");
+        return;
+    }
+
+    printf("Teile im Lager: %d von %d\n", warehouse->count, MAX_PARTS);
+    for (int i = 0; i < warehouse->count; i++)
+    {
+        printPart(&warehouse->parts[i]);
+    }
+}
+
 /* Fuellt das Lager mit Beispielteilen zum Ausprobieren.
    Die Teile sind absichtlich unsortiert und enthalten ein Duplikat,
    damit Sortierung und Eindeutigkeitspruefung von addPart mitgetestet werden. */
