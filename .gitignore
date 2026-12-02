@@ -1,0 +1,17 @@
+# Kompilierte Programme (entstehen bei jedem Build neu)
+Code/main
+*.exe
+*.o
+*.obj
+
+# Debug-Informationen von clang auf macOS (-g)
+*.dSYM/
+
+# Visual Studio Build-Ordner
+Debug/
+Release/
+x64/
+.vs/
+
+# macOS
+.DS_Store
