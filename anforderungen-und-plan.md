@@ -31,7 +31,7 @@ Ziel ist ein **Mockup** zum Ausprobieren der Bedienlogik. Keine dauerhafte Speic
 - Clean-Code-Prinzipien:
   - Sprechende Namen, Kommentare erklären das Warum
   - DRY, eine Funktion = eine Aufgabe, KISS, YAGNI
-  - Konvention: Typnamen groß (`Ersatzteil`), Variablen/Funktionen klein, Konstanten GROSS (`MAX_TEILE`)
+  - Namenskonvention siehe 3.0
   - PoLP: `const` bei rein lesenden Pointer-Parametern
 - **Abgabe Reflexion:** 2 bis 3 anonyme Statements zum KI-Einsatz in `reflexion-vorlage.md`.
 - Lernziel ist nicht Vollständigkeit: Eine lauffähige Teillösung mit ehrlicher Reflexion zählt mehr.
@@ -40,24 +40,31 @@ Ziel ist ein **Mockup** zum Ausprobieren der Bedienlogik. Keine dauerhafte Speic
 
 ## 3. Designentscheidungen der Gruppe
 
-### 3.1 Datenstruktur Ersatzteil
+### 3.0 Code-Konventionen
+
+- **Bezeichner auf Englisch** (Typen, Variablen, Funktionen, Konstanten, Dateinamen).
+- **Kommentare auf Deutsch.**
+- **camelCase** für Variablen, Funktionen und Dateinamen (`partNumber`, `addPart`, `sparePart.h`).
+- Typnamen in PascalCase (`SparePart`, `Warehouse`), Konstanten GROSS mit Unterstrich (`MAX_PARTS`).
+
+### 3.1 Datenstruktur Ersatzteil (`SparePart`)
 
 | Feld | Typ | Entscheidung / Begründung |
 |------|-----|---------------------------|
-| `teilenummer` | `int` | Eindeutiger Schlüssel. Ausgabe mit `%04d`, damit führende Nullen erscheinen. Keine harte Begrenzung auf 4 Stellen, da "meist vierstellig". |
-| `bezeichnung` | `char[BEZEICHNUNG_MAX]` | Im Gruppenkonzept "Info" genannt, hier als Bezeichnung interpretiert (siehe offene Fragen). |
-| `bestand` | `int` | **Folgt im nächsten Ausbauschritt.** Kernanforderung K5, muss also rein. Darf nicht negativ werden. |
+| `partNumber` | `int` | Eindeutiger Schlüssel. Ausgabe mit `%04d`, damit führende Nullen erscheinen. Keine harte Begrenzung auf 4 Stellen, da "meist vierstellig". |
+| `name` | `char[MAX_NAME_LENGTH]` | Im Gruppenkonzept "Info" genannt, hier als Bezeichnung interpretiert (siehe offene Fragen). |
+| `stock` | `int` | Lagerbestand. Kernanforderung K5. Darf nicht negativ werden. |
 
 - **Teilenummer ist fest:** Es gibt keine Funktion, die sie nachträglich ändert. Das Feld wird **nicht** als `const int` deklariert, weil sonst Zuweisung und Verschieben ganzer Structs im Array (beim sortierten Einfügen) nicht mehr kompiliert.
 - Einschränkung: Die Speicherung als `int` setzt voraus, dass "0123" und "123" dasselbe Teil sind. Falls nicht, wäre ein String nötig (siehe offene Fragen).
 
-### 3.2 Datenstruktur Lager
+### 3.2 Datenstruktur Lager (`Warehouse`)
 
-- Festes Array mit `MAX_TEILE = 100` Plätzen plus Zähler `anzahl`, zusammengefasst in einem `struct Lager`. So wird ein Objekt übergeben statt zwei loser Werte.
+- Festes Array `parts` mit `MAX_PARTS = 100` Plätzen plus Zähler `count`, zusammengefasst in einem `struct Warehouse`. So wird ein Objekt übergeben statt zwei loser Werte.
 - **Invariante: Das Array ist jederzeit aufsteigend nach Teilenummer sortiert.**
   - Beim Einfügen wird die Zielposition gesucht, die nachfolgenden Elemente werden um eins nach hinten verschoben, dann wird eingesetzt.
   - Dabei gleich die Eindeutigkeit prüfen: Steht an der gefundenen Position schon dieselbe Nummer, wird abgelehnt.
-  - Vor dem Einfügen prüfen: `anzahl < MAX_TEILE`.
+  - Vor dem Einfügen prüfen: `count < MAX_PARTS`.
 - **Suche per Binärsuche** (eigene Implementierung oder `bsearch`). Korrekt, weil die Invariante die Sortierung garantiert.
 - Folge: Die normale Ausgabe ist bereits sortiert. Damit ist K6 ohne eigene Sortierfunktion erfüllt. Die Eingabereihenfolge geht verloren, das ist laut Auftrag unkritisch.
 - Bewertung der Grenze 100: Bei 30 bis 40 Teilen ausreichend, aber willkürlich. Eine Umstellung auf ein dynamisches Array (`realloc`) wäre ein möglicher späterer Schritt, ist aber aktuell YAGNI.
@@ -65,7 +72,7 @@ Ziel ist ein **Mockup** zum Ausprobieren der Bedienlogik. Keine dauerhafte Speic
 ### 3.3 Testdaten
 
 - Hartcodierte Beispielteile (ca. 10) in **unsortierter** Reihenfolge, damit das sortierte Einfügen tatsächlich getestet wird. Darunter mindestens eine Nummer mit führender Null und ein Duplikat-Versuch.
-- Laden per Kommandozeilenparameter: `lager.exe --testdaten` füllt das Lager beim Start, ohne Parameter startet es leer. Das deckt das argc/argv-Lernziel ab.
+- Laden per Kommandozeilenparameter: `lager.exe --testdata` füllt das Lager beim Start, ohne Parameter startet es leer. Das deckt das argc/argv-Lernziel ab.
 - In Visual Studio: Parameter unter Projekteigenschaften → Debugging → Befehlsargumente eintragen.
 
 ### 3.4 Trennung von Oberfläche und Logik
@@ -81,51 +88,53 @@ Ziel ist ein **Mockup** zum Ausprobieren der Bedienlogik. Keine dauerhafte Speic
 
 Signaturen sind Planungsstand, Namen können sich bei der Umsetzung noch ändern.
 
-### `ersatzteil.h / .c` – Operationen auf einem einzelnen Teil
+### `sparePart.h` – alle Teile- und Lagerfunktionen (eine Header-Datei)
+
+Enthält die Typen `SparePart` und `Warehouse`, die Konstanten und alle Deklarationen. Bewusst nur eine Header-Datei, um es simpel zu halten. Definitionen in `sparePart.c` (Testdaten ggf. in `testData.c`).
+
+Rückgabecodes als Konstanten, keine Magic Numbers: `RESULT_OK`, `ERROR_WAREHOUSE_FULL`, `ERROR_DUPLICATE`, `ERROR_NEGATIVE_STOCK`.
+
+**Einzelnes Teil** (bekommt nur das eine Teil, nicht das ganze Lager):
 
 | Signatur | Zweck |
 |----------|-------|
-| `void teil_ausgeben(const Ersatzteil *teil);` | Eine Tabellenzeile ausgeben. Nur lesend, daher `const`. |
-| `int teil_bestand_aendern(Ersatzteil *teil, int delta);` | Zu- (delta > 0) oder Abgang (delta < 0). Gibt Fehler zurück, wenn der Bestand negativ würde. Erst ab Schritt mit Bestand. |
+| `void printPart(const SparePart *part);` | Eine Tabellenzeile ausgeben. Nur lesend, daher `const`. |
+| `int changeStock(SparePart *part, int delta);` | Zu- (delta > 0) oder Abgang (delta < 0). Gibt `ERROR_NEGATIVE_STOCK` zurück, wenn der Bestand negativ würde. |
 
-Diese Funktionen bekommen **nur das eine Teil**, nicht das ganze Lager.
-
-### `lager.h / .c` – Operationen auf der Liste
+**Lager:**
 
 | Signatur | Zweck |
 |----------|-------|
-| `void lager_init(Lager *lager);` | `anzahl = 0` setzen. |
-| `int lager_hinzufuegen(Lager *lager, Ersatzteil teil);` | Sortiert einfügen. Rückgabe: Erfolg, Lager voll, oder Nummer schon vorhanden. |
-| `Ersatzteil *lager_suchen(Lager *lager, int teilenummer);` | Binärsuche. Liefert Zeiger auf das Teil oder `NULL`. Nicht `const`, weil der Zeiger anschließend für die Bestandsänderung genutzt wird. |
-| `void lager_ausgeben(const Lager *lager);` | Tabellenkopf und alle Teile (automatisch sortiert). |
+| `void initWarehouse(Warehouse *warehouse);` | `count = 0` setzen. |
+| `int addPart(Warehouse *warehouse, SparePart part);` | Sortiert einfügen. Rückgabe: `RESULT_OK`, `ERROR_WAREHOUSE_FULL` oder `ERROR_DUPLICATE`. |
+| `SparePart *findPart(Warehouse *warehouse, int partNumber);` | Binärsuche. Liefert Zeiger auf das Teil oder `NULL`. Nicht `const`, weil der Zeiger anschließend für die Bestandsänderung genutzt wird. |
+| `void printWarehouse(const Warehouse *warehouse);` | Tabellenkopf und alle Teile (automatisch sortiert). |
 
-Rückgabecodes als Konstanten oder `enum` definieren (z. B. `LAGER_OK`, `LAGER_VOLL`, `LAGER_DUPLIKAT`), keine Magic Numbers.
-
-### `eingabe.h / .c` – Menü und Benutzereingaben
+**Testdaten:**
 
 | Signatur | Zweck |
 |----------|-------|
-| `void menue_anzeigen(void);` | Menüoptionen ausgeben. |
-| `int ganzzahl_einlesen(const char *aufforderung);` | Wiederholt fragen, bis eine gültige Zahl eingegeben wurde. |
-| `void text_einlesen(const char *aufforderung, char *ziel, int maxLaenge);` | Begrenztes Einlesen eines Strings. |
+| `void loadTestData(Warehouse *warehouse);` | Hartcodierte Teile über `addPart` einfügen (nicht direkt ins Array schreiben, damit Sortierung und Eindeutigkeit mitgetestet werden). |
 
-### `testdaten.h / .c`
+### `input.h / .c` – Menü und Benutzereingaben (noch nicht angelegt)
 
 | Signatur | Zweck |
 |----------|-------|
-| `void testdaten_laden(Lager *lager);` | Hartcodierte Teile über `lager_hinzufuegen` einfügen (nicht direkt ins Array schreiben, damit Sortierung und Eindeutigkeit mitgetestet werden). |
+| `void showMenu(void);` | Menüoptionen ausgeben. |
+| `int readInt(const char *prompt);` | Wiederholt fragen, bis eine gültige Zahl eingegeben wurde. |
+| `void readText(const char *prompt, char *target, int maxLength);` | Begrenztes Einlesen eines Strings. |
 
 ### `main.c`
 
-- argc/argv auswerten (`--testdaten`).
+- argc/argv auswerten (`--testdata`).
 - Menüschleife: Auswahl einlesen, passende Funktion aufrufen, Rückgabecodes in Meldungen übersetzen.
 - Sonst keine Logik.
 
 ### Ablauf Bestandsänderung (Beispiel für das Zusammenspiel)
 
-1. Nutzer gibt Teilenummer ein (`eingabe`).
-2. `lager_suchen` liefert Zeiger oder `NULL`.
-3. Bei Treffer: Menge einlesen, `teil_bestand_aendern(zeiger, delta)` aufrufen.
+1. Nutzer gibt Teilenummer ein (`readInt`).
+2. `findPart` liefert Zeiger oder `NULL`.
+3. Bei Treffer: Menge einlesen, `changeStock(part, delta)` aufrufen.
 4. Das Lager selbst wird dabei nicht verändert, nur das eine Teil.
 
 ---
@@ -136,13 +145,13 @@ Nach jedem Schritt muss das Programm kompilieren und lauffähig sein. Nach jedem
 
 | Schritt | Inhalt | Test |
 |---------|--------|------|
-| 1 | Projekt anlegen, `ersatzteil.h/.c` mit struct (Teilenummer + Bezeichnung) und `teil_ausgeben`. In `main` ein Teil hart anlegen und ausgeben. | Ausgabe mit führender Null korrekt (`%04d`)? |
-| 2 | `lager.h/.c`: `Lager`, `lager_init`, `lager_hinzufuegen` (zunächst ans Ende), `lager_ausgeben`. | Mehrere Teile anlegen und ausgeben. |
-| 3 | `lager_hinzufuegen` auf sortiertes Einfügen mit Eindeutigkeitsprüfung und Kapazitätsprüfung umbauen. | Unsortiert einfügen → sortierte Ausgabe. Duplikat wird abgelehnt. Vollständiges Lager meldet Fehler. |
-| 4 | `testdaten.h/.c` und argc/argv in `main`. | Start mit und ohne `--testdaten`. |
-| 5 | `eingabe.h/.c` und Menüschleife (Hinzufügen, Liste anzeigen, Beenden). | Fehleingaben (Buchstaben statt Zahl, zu lange Bezeichnung) brechen nichts. |
-| 6 | `lager_suchen` (Binärsuche) und Menüpunkt "Teil suchen". | Erstes, letztes, mittleres, nicht vorhandenes Teil; leeres Lager. |
-| 7 | Feld `bestand` ergänzen, `teil_bestand_aendern`, Menüpunkt "Bestand ändern". Testdaten und Ausgabe anpassen. | Zugang, Abgang, Abgang über Bestand hinaus wird abgelehnt. |
+| 1 | Projekt anlegen, `sparePart.h/.c` mit struct (Teilenummer + Bezeichnung) und `printPart`. In `main` ein Teil hart anlegen und ausgeben. | Ausgabe mit führender Null korrekt (`%04d`)? |
+| 2 | `Warehouse`, `initWarehouse`, `addPart` (zunächst ans Ende), `printWarehouse`. | Mehrere Teile anlegen und ausgeben. |
+| 3 | `addPart` auf sortiertes Einfügen mit Eindeutigkeitsprüfung und Kapazitätsprüfung umbauen. | Unsortiert einfügen → sortierte Ausgabe. Duplikat wird abgelehnt. Vollständiges Lager meldet Fehler. |
+| 4 | `loadTestData` und argc/argv in `main`. | Start mit und ohne `--testdata`. |
+| 5 | `input.h/.c` und Menüschleife (Hinzufügen, Liste anzeigen, Beenden). | Fehleingaben (Buchstaben statt Zahl, zu lange Bezeichnung) brechen nichts. |
+| 6 | `findPart` (Binärsuche) und Menüpunkt "Teil suchen". | Erstes, letztes, mittleres, nicht vorhandenes Teil; leeres Lager. |
+| 7 | Feld `stock` nutzen, `changeStock`, Menüpunkt "Bestand ändern". Testdaten und Ausgabe anpassen. | Zugang, Abgang, Abgang über Bestand hinaus wird abgelehnt. |
 | 8 | Code-Review: Clean-Code-Prinzipien, `const`, Namen, YAGNI-Reste entfernen. | Erneut alle Tests. |
 | 9 | Reflexion schreiben. | – |
 
@@ -170,7 +179,7 @@ Extras nur umsetzen, wenn Zeit bleibt, und in der Reflexion bewusst benennen.
 
 ## 7. Offene Fragen
 
-1. **"Info" im Struct:** Ist damit die Bezeichnung gemeint? Dann heißt das Feld auch `bezeichnung`. Falls mehr gemeint ist (z. B. Beschreibung, Lagerort), ist das nicht gefordert.
+1. **"Info" im Struct:** Ist damit die Bezeichnung gemeint? Dann heißt das Feld `name`. Falls mehr gemeint ist (z. B. Beschreibung, Lagerort), ist das nicht gefordert.
 2. **Führende Nullen:** Sind "0123" und "123" dasselbe Teil? Falls nicht, muss die Teilenummer ein String sein und Vergleich/Sortierung ändern sich (`strcmp` statt `<`).
 3. **Gültiger Bereich der Teilenummer:** Nur positiv? Obergrenze? "Meist vierstellig" lässt auch andere Längen zu.
 4. **"Verwaltung von Teilenummern"** in den Gruppennotizen ist unvollständig. Falls das die nachträgliche Anforderungsänderung ist, Wortlaut festhalten und Auswirkungen auf die Module prüfen.
