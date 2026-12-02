@@ -32,11 +32,11 @@ void printPart(const SparePart *part);
 void printTableFooter(void);
 int changeStock(SparePart *part, int delta);
 
-void initWarehouse(Warehouse *warehouse);
-int addPart(Warehouse *warehouse, SparePart part);
+void initWarehouse(Warehouse *warehouse); // Marius
+int addPart(Warehouse *warehouse, SparePart part); // Lewin
 SparePart *findPart(Warehouse *warehouse, int partNumber);
 void printWarehouse(const Warehouse *warehouse);
 
-void loadTestData(Warehouse *warehouse);
+void loadTestData(Warehouse *warehouse); // Marius
 
 #endif
