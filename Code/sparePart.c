@@ -1,3 +1,4 @@
+#include <stddef.h> /* fuer NULL */
 #include "sparePart.h"
 
 /* Ein leeres Lager ist trivial sortiert, die Invariante gilt also von Anfang an.
@@ -39,6 +40,37 @@ int addPart(Warehouse *warehouse, SparePart part)
     warehouse->parts[position] = part;
     warehouse->count++;
     return RESULT_OK;
+}
+
+/* Binaersuche: funktioniert nur, weil addPart das Lager sortiert haelt.
+   Liefert einen Zeiger auf das Teil (z. B. fuer changeStock) oder NULL. */
+SparePart *findPart(Warehouse *warehouse, int partNumber)
+{
+    int left = 0;
+    int right = warehouse->count - 1;
+
+    while (left <= right)
+    {
+        /* So berechnet, damit left + right nicht ueberlaufen kann */
+        int middle = left + (right - left) / 2;
+        int middleNumber = warehouse->parts[middle].partNumber;
+
+        if (middleNumber == partNumber)
+        {
+            return &warehouse->parts[middle];
+        }
+
+        if (middleNumber < partNumber)
+        {
+            left = middle + 1;
+        }
+        else
+        {
+            right = middle - 1;
+        }
+    }
+
+    return NULL;
 }
 
 /* Fuellt das Lager mit Beispielteilen zum Ausprobieren.
