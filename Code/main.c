@@ -4,18 +4,17 @@
 
 int main(void)
 {
-    /* static, weil das Lager mit 100 Teilen fuer den Stack recht gross ist */
-     Warehouse warehouse;
+    Warehouse warehouse;
     initWarehouse(&warehouse);
+    loadTestData(&warehouse);
 
-    SparePart testPart = {.partNumber = 42, .name = "Unterlegscheibe 8,4", .stock = 100};
-    int result = addPart(&warehouse, testPart);
-
-    /* printPart gibt es noch nicht, deshalb hier direkt ausgeben */
-    printf("addPart: %s\n", result == RESULT_OK ? "OK" : "Fehler");
+    /* printWarehouse gibt es noch nicht, deshalb hier direkt ausgeben */
     printf("Teile im Lager: %d\n", warehouse.count);
-    printf("Nr. %04d | %s | Bestand %d\n",
-           warehouse.parts[0].partNumber, warehouse.parts[0].name, warehouse.parts[0].stock);
+    for (int i = 0; i < warehouse.count; i++)
+    {
+        printf("Nr. %04d | %-25s | Bestand %d\n",
+               warehouse.parts[i].partNumber, warehouse.parts[i].name, warehouse.parts[i].stock);
+    }
 
     return EXIT_SUCCESS;
 }
