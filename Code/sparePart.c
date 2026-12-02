@@ -1,5 +1,12 @@
 #include "sparePart.h"
 
+/* Ein leeres Lager ist trivial sortiert, die Invariante gilt also von Anfang an.
+   Das Array selbst muss nicht geleert werden, weil nur parts[0..count-1] gueltig ist. */
+void initWarehouse(Warehouse *warehouse)
+{
+    warehouse->count = 0;
+}
+
 /* Fuegt das Teil so ein, dass das Lager nach Teilenummer sortiert bleibt.
    Dadurch braucht es spaeter keine eigene Sortierfunktion. */
 int addPart(Warehouse *warehouse, SparePart part)
