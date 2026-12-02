@@ -1,4 +1,5 @@
 #include <stddef.h> /* fuer NULL */
+#include <stdio.h>
 #include "sparePart.h"
 
 /* Ein leeres Lager ist trivial sortiert, die Invariante gilt also von Anfang an.
@@ -84,6 +85,14 @@ int changeStock(SparePart *part, int delta)
 
     part->stock += delta;
     return RESULT_OK;
+}
+
+/* Gibt ein Teil als eine Zeile aus. %04d, damit kurze Nummern mit fuehrenden Nullen
+   erscheinen; die Namensspalte ist so breit wie die laengste erlaubte Bezeichnung. */
+void printPart(const SparePart *part)
+{
+    printf("Nr. %04d | %-*s | Bestand %d\n",
+           part->partNumber, MAX_NAME_LENGTH - 1, part->name, part->stock);
 }
 
 /* Fuellt das Lager mit Beispielteilen zum Ausprobieren.

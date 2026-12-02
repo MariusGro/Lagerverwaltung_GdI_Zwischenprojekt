@@ -8,12 +8,11 @@ int main(void)
     initWarehouse(&warehouse);
     loadTestData(&warehouse);
 
-    /* printWarehouse gibt es noch nicht, deshalb hier direkt ausgeben */
+    /* printWarehouse gibt es noch nicht, deshalb hier per Schleife */
     printf("Teile im Lager: %d\n", warehouse.count);
     for (int i = 0; i < warehouse.count; i++)
     {
-        printf("Nr. %04d | %-25s | Bestand %d\n",
-               warehouse.parts[i].partNumber, warehouse.parts[i].name, warehouse.parts[i].stock);
+        printPart(&warehouse.parts[i]);
     }
 
     return EXIT_SUCCESS;
