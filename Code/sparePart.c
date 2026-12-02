@@ -40,3 +40,30 @@ int addPart(Warehouse *warehouse, SparePart part)
     warehouse->count++;
     return RESULT_OK;
 }
+
+/* Fuellt das Lager mit Beispielteilen zum Ausprobieren.
+   Die Teile sind absichtlich unsortiert und enthalten ein Duplikat,
+   damit Sortierung und Eindeutigkeitspruefung von addPart mitgetestet werden. */
+void loadTestData(Warehouse *warehouse)
+{
+    const SparePart testParts[] = {
+        {4711, "Zylinderschraube M8x30", 250},
+        {1203, "Sechskantmutter M8", 500},
+        {9001, "Kugellager 6204", 12},
+        {42, "Unterlegscheibe 8,4", 1000}, /* fuehrende Nullen: Ausgabe als 0042 */
+        {5520, "Keilriemen SPZ 1000", 8},
+        {3100, "Dichtring 20x30x7", 40},
+        {7777, "Hydraulikschlauch 1m", 5},
+        {1203, "Doppelte Nummer", 1}, /* Duplikat: muss abgelehnt werden */
+        {2500, "Passfeder 8x7x40", 60},
+        {8350, "Zahnrad Z24 Modul 2", 3},
+        {600, "Sicherungsring 20", 0}, /* Bestand 0 ist erlaubt */
+    };
+    const int testPartCount = sizeof(testParts) / sizeof(testParts[0]);
+
+    for (int i = 0; i < testPartCount; i++)
+    {
+        /* Rueckgabewert bewusst ignoriert: Das Duplikat soll einfach nicht im Lager landen */
+        addPart(warehouse, testParts[i]);
+    }
+}
