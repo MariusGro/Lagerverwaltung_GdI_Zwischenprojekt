@@ -99,6 +99,7 @@ Rückgabecodes als Konstanten, keine Magic Numbers: `RESULT_OK`, `ERROR_WAREHOUS
 | Signatur | Zweck |
 |----------|-------|
 | `void printPart(const SparePart *part);` | Eine Tabellenzeile ausgeben. Nur lesend, daher `const`. |
+| `void printTableHeader(void);` / `void printTableFooter(void);` | Tabellenkopf bzw. untere Linie, damit auch ein einzelnes Teil als Tabelle erscheint. |
 | `int changeStock(SparePart *part, int delta);` | Zu- (delta > 0) oder Abgang (delta < 0). Gibt `ERROR_NEGATIVE_STOCK` zurück, wenn der Bestand negativ würde. |
 
 **Lager:**
@@ -116,19 +117,30 @@ Rückgabecodes als Konstanten, keine Magic Numbers: `RESULT_OK`, `ERROR_WAREHOUS
 |----------|-------|
 | `void loadTestData(Warehouse *warehouse);` | Hartcodierte Teile über `addPart` einfügen (nicht direkt ins Array schreiben, damit Sortierung und Eindeutigkeit mitgetestet werden). |
 
-### `input.h / .c` – Menü und Benutzereingaben (noch nicht angelegt)
+### `ui.h / .c` – Oberfläche: Menü, Meldungen und Benutzereingaben
+
+Alles, was der Nutzer sieht oder eingibt, außer der Teile-Tabelle. Hieß im ersten Plan `input.h/.c`, wurde umbenannt, weil das Modul auch Ausgaben enthält. Menünummern als Konstanten (`MENU_ADD_PART` usw.), damit Menü und `main` übereinstimmen.
 
 | Signatur | Zweck |
 |----------|-------|
+| `void enableColors(void);` | ANSI-Farben unter Windows freischalten (`SetConsoleMode`). |
+| `void printBanner(void);` | Programmkopf beim Start. |
 | `void showMenu(void);` | Menüoptionen ausgeben. |
+| `void printSectionTitle(const char *title);` | Überschrift einer Aktion (`>> Teil suchen`). |
+| `void printSuccess(const char *message);` / `void printError(const char *message);` | Grüne bzw. rote Meldung. |
+| `void printResultMessage(int result);` | Rückgabecode der Logik in eine Meldung übersetzen. |
 | `int readInt(const char *prompt);` | Wiederholt fragen, bis eine gültige Zahl eingegeben wurde. |
 | `void readText(const char *prompt, char *target, int maxLength);` | Begrenztes Einlesen eines Strings. |
 
 ### `main.c`
 
 - argc/argv auswerten (`--testdata`).
-- Menüschleife: Auswahl einlesen, passende Funktion aufrufen, Rückgabecodes in Meldungen übersetzen.
-- Sonst keine Logik.
+- Menüschleife: Auswahl einlesen, passende `handle…`-Funktion aufrufen (`handleAddPart`, `handleFindPart`, `handleChangeStock`).
+- Sonst keine Logik und keine eigenen Ausgabehilfen.
+
+### `colors.h`
+
+- Nur ANSI-Farbcodes als Konstanten, genutzt von `ui.c` und den Ausgabefunktionen in `sparePart.c`.
 
 ### Ablauf Bestandsänderung (Beispiel für das Zusammenspiel)
 
@@ -149,7 +161,7 @@ Nach jedem Schritt muss das Programm kompilieren und lauffähig sein. Nach jedem
 | 2 | `Warehouse`, `initWarehouse`, `addPart` (zunächst ans Ende), `printWarehouse`. | Mehrere Teile anlegen und ausgeben. |
 | 3 | `addPart` auf sortiertes Einfügen mit Eindeutigkeitsprüfung und Kapazitätsprüfung umbauen. | Unsortiert einfügen → sortierte Ausgabe. Duplikat wird abgelehnt. Vollständiges Lager meldet Fehler. |
 | 4 | `loadTestData` und argc/argv in `main`. | Start mit und ohne `--testdata`. |
-| 5 | `input.h/.c` und Menüschleife (Hinzufügen, Liste anzeigen, Beenden). | Fehleingaben (Buchstaben statt Zahl, zu lange Bezeichnung) brechen nichts. |
+| 5 | `ui.h/.c` und Menüschleife (Hinzufügen, Liste anzeigen, Beenden). | Fehleingaben (Buchstaben statt Zahl, zu lange Bezeichnung) brechen nichts. |
 | 6 | `findPart` (Binärsuche) und Menüpunkt "Teil suchen". | Erstes, letztes, mittleres, nicht vorhandenes Teil; leeres Lager. |
 | 7 | Feld `stock` nutzen, `changeStock`, Menüpunkt "Bestand ändern". Testdaten und Ausgabe anpassen. | Zugang, Abgang, Abgang über Bestand hinaus wird abgelehnt. |
 | 8 | Code-Review: Clean-Code-Prinzipien, `const`, Namen, YAGNI-Reste entfernen. | Erneut alle Tests. |

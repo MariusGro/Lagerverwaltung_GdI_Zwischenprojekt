@@ -24,7 +24,12 @@ typedef struct
 #define ERROR_DUPLICATE 2
 #define ERROR_NEGATIVE_STOCK 3
 
+/* Ab diesem Bestand wird ein Teil nicht mehr als knapp markiert */
+#define LOW_STOCK_LIMIT 10
+
+void printTableHeader(void);
 void printPart(const SparePart *part);
+void printTableFooter(void);
 int changeStock(SparePart *part, int delta);
 
 void initWarehouse(Warehouse *warehouse);
