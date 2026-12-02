@@ -73,6 +73,19 @@ SparePart *findPart(Warehouse *warehouse, int partNumber)
     return NULL;
 }
 
+/* Zugang bei Lieferung (delta > 0) oder Abgang bei Entnahme (delta < 0).
+   Wuerde der Bestand negativ, bleibt das Teil unveraendert. */
+int changeStock(SparePart *part, int delta)
+{
+    if (part->stock + delta < 0)
+    {
+        return ERROR_NEGATIVE_STOCK;
+    }
+
+    part->stock += delta;
+    return RESULT_OK;
+}
+
 /* Fuellt das Lager mit Beispielteilen zum Ausprobieren.
    Die Teile sind absichtlich unsortiert und enthalten ein Duplikat,
    damit Sortierung und Eindeutigkeitspruefung von addPart mitgetestet werden. */
