@@ -1,0 +1,5 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/lewinschnapp/Documents/Zwischenprojekt/Lagerverwaltung_GdI_Zwischenprojekt/Code/main'
+relocations:     []
+...
